@@ -6,6 +6,12 @@ export const APP_VERSION = __APP_VERSION__.replace(/\.0$/, '');
 export interface ChangelogEntry { version: string; date: string; sections: { title: string; items: string[] }[] }
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.8.5', date: 'ธ.ค. 69',
+    sections: [{ title: 'ปรับแก้', items: [
+      'เริ่มรอบใหม่ก่อนกำหนดแล้ว หน้าแผนนับรอบใหม่เป็นเดือนนี้ด้วย ติ๊กว่าแบ่งเงินแล้วครบจึงข้ามไปเดือนถัดไปได้'
+    ] }]
+  },
+  {
     version: '1.8.4', date: 'ธ.ค. 69',
     sections: [{ title: 'ทำอะไรได้เพิ่ม', items: [
       'หน้าบันทึกมีปุ่มเริ่มรอบใหม่ตั้งแต่วันนี้ ช่วง 7 วันก่อนเงินเดือนเข้า',
