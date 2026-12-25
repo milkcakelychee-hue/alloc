@@ -90,8 +90,9 @@ function LogCalendar() {
   const cells = calendarCells(cycle, s.pay, today, r.start);
   const lastWithData = [...totals.keys()].sort().at(-1) ?? r.end;
   const sel = daySel && daySel >= r.start && daySel <= r.end ? daySel : isCur ? (today < r.start ? r.start : today) : lastWithData;
-  const dayEntries = inCycle.filter((e) => e.date === sel);
-  const dayT = totals.get(sel);
+  const dayEntries = data.entries.filter((e) => e.date === sel); // ประวัติวันนั้นแสดงทุกรายการ ไม่ว่านับเข้ารอบไหน
+  const dayT0 = dayTotals(dayEntries).get(sel);
+  const dayT = sal && sal.date === sel ? { income: (dayT0?.income ?? 0) + sal.amount, expense: dayT0?.expense ?? 0 } : dayT0;
   const salToday = sal && sal.date === sel ? sal : null;
   const canNext = !isCur;
   // เงินเดือนเข้าก่อนกำหนด: ช่วง 7 วันก่อนรอบถัดไป กดเริ่มรอบใหม่ตั้งแต่วันนี้ได้
