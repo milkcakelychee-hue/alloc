@@ -1,7 +1,9 @@
 // การกระทำจากการ์ดในหน้าหลัก (docs/decisions.md)
 import type { AllocDB } from './db';
 import type { DateStr, GroupKind, LogEntry, Month, PlanItem, Satang } from './types';
-import { addDays } from '../calc/dates';
+import { addDays, addMonths } from '../calc/dates';
+import { entryCycle } from '../calc/log';
+import type { Pay } from '../calc/dates';
 import { applyAmountChange, rawAmount } from '../calc/plan';
 import { syncDeposits } from './goalActions';
 
@@ -37,6 +39,17 @@ export async function confirmPay(db: AllocDB, opts: { cycle: Month; date: DateSt
   const now = opts.now ?? Date.now();
   await db.payReceipts.put({ id: opts.cycle, status: 'received', date: opts.date, amount: opts.amount, snoozeUntil: null, createdAt: now, updatedAt: now });
   await syncDeposits(db, opts.date, now);
+}
+
+/**
+ * เงินเดือนเข้าก่อนกำหนด เริ่มรอบใหม่เอง (หน้าบันทึก): ยืนยันเงินเข้าวันที่เลือก
+ * แล้วย้ายรายการตั้งแต่วันนั้นที่ยังนับอยู่ในรอบก่อน ไปนับในรอบใหม่ (เช่น จดไว้ก่อนกดเริ่มรอบ)
+ */
+export async function startCycleEarly(db: AllocDB, opts: { cycle: Month; date: DateStr; amount: Satang; pay: Pay; now?: number }) {
+  const now = opts.now ?? Date.now();
+  await confirmPay(db, { cycle: opts.cycle, date: opts.date, amount: opts.amount, now });
+  const prev = addMonths(opts.cycle, -1);
+  await db.logEntries.filter((e) => e.date >= opts.date && entryCycle(e, opts.pay) === prev).modify({ cycleMonth: opts.cycle, updatedAt: now });
 }
 
 /** ยังไม่เข้า: ถามอีกครั้งพรุ่งนี้ */

@@ -4,6 +4,8 @@ import { AllocDB } from './db';
 import { ensureDefaults } from './defaults';
 import { addCategory, addEntry, moveCategory, repeatEntry, setCategoryBudgets, toggleCategoryHidden, updateEntry } from './logActions';
 import { B, item } from '../calc/testkit';
+import { startCycleEarly } from './actions';
+import { entryCycle } from '../calc/log';
 
 let n = 0;
 let cur: AllocDB;
@@ -73,5 +75,18 @@ describe('แก้/ลบหมวด', () => {
     expect((await d.planItems.get(it1.id))!.logCategoryIds).toEqual(['c-drink']);
     expect(await deleteCategory(d, 'c-other')).toBe(0);
     expect(await d.logCategories.get('c-other')).toBeDefined();
+  });
+});
+
+describe('เริ่มรอบใหม่เองเมื่อเงินเดือนเข้าก่อนกำหนด', () => {
+  it('ยืนยันเงินเข้า + ย้ายรายการตั้งแต่วันนั้นไปรอบใหม่ รายการก่อนหน้าอยู่รอบเดิม', async () => {
+    const d = await fresh();
+    const pay = { kind: 'day' as const, day: 27 };
+    const a = await addEntry(d, { type: 'expense', amount: B(120), categoryId: 'c-food', date: '2026-12-24', note: '' });
+    const b = await addEntry(d, { type: 'expense', amount: B(85), categoryId: 'c-food', date: '2026-12-25', note: '' });
+    await startCycleEarly(d, { cycle: '2027-01', date: '2026-12-25', amount: B(25000), pay, now: 1 });
+    expect((await d.payReceipts.get('2027-01'))).toMatchObject({ status: 'received', date: '2026-12-25', amount: B(25000) });
+    expect(entryCycle((await d.logEntries.get(a.id))!, pay)).toBe('2026-12');
+    expect(entryCycle((await d.logEntries.get(b.id))!, pay)).toBe('2027-01');
   });
 });

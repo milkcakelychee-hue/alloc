@@ -6,6 +6,13 @@ export const APP_VERSION = __APP_VERSION__.replace(/\.0$/, '');
 export interface ChangelogEntry { version: string; date: string; sections: { title: string; items: string[] }[] }
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.8.4', date: 'ธ.ค. 69',
+    sections: [{ title: 'ทำอะไรได้เพิ่ม', items: [
+      'หน้าบันทึกมีปุ่มเริ่มรอบใหม่ตั้งแต่วันนี้ ช่วง 7 วันก่อนเงินเดือนเข้า',
+      'เริ่มรอบใหม่แล้ว รายการที่จดไว้ตั้งแต่วันนั้นย้ายไปนับในรอบใหม่ด้วย'
+    ] }]
+  },
+  {
     version: '1.8.3', date: 'ธ.ค. 69',
     sections: [{ title: 'ทำอะไรได้เพิ่ม', items: [
       'เงินเดือนเข้าก่อนกำหนด กดเริ่มรอบใหม่เองได้ในหน้าเลือกวันที่ตอนบันทึก รายการตั้งแต่วันนั้นนับเข้างบรอบใหม่'

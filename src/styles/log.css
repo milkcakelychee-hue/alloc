@@ -365,3 +365,7 @@
 .lgs-rng { margin: -4px 2px 0; font-size: 12.5px; color: var(--ink3); }
 .lgc-hero .cat-ic { margin-bottom: 8px; }
 .lg-dp-new { height: 48px; border-radius: 16px; font-size: 14.5px; font-weight: 600; }
+.lg-start { display: flex; align-items: center; gap: 8px; width: 100%; padding: 11px 14px; border-radius: 14px; background: var(--card2); color: var(--ink); font-size: 13.5px; font-weight: 600; text-align: left; line-height: 1.45; flex-wrap: wrap; }
+.lg-start svg { flex: none; color: var(--ac); }
+.lg-start.ask { flex-direction: column; align-items: stretch; font-weight: 500; }
+.lg-start.ask .b { display: flex; gap: 8px; } .lg-start.ask .b .btn { flex: 1; height: 44px; }

@@ -3,13 +3,15 @@ import { formatWhole } from '../calc/money';
 import { useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import type { LogEntry, Month } from '../db/types';
-import { appCycle, addMonths, cycleOf, cycleRange, daysBetween, localToday, thaiDate } from '../calc/dates';
+import { appCycle, addDays, addMonths, cycleOf, cycleRange, daysBetween, localToday, thaiDate } from '../calc/dates';
 import { expectedPayDate } from '../calc/payday';
 import { planTotals } from '../calc/plan';
 import { goalAwareAmountOf } from '../calc/goals';
 import { entryCycle, expensesIn, fundedItems, offBudgetTotal } from '../calc/log';
-import { calendarCells, dailyBudgetParts, heroBudget, dayTotals, effectiveStart, planLabelOf, salaryEvent } from '../calc/logView';
+import { cycleForDate, calendarCells, dailyBudgetParts, heroBudget, dayTotals, effectiveStart, planLabelOf, salaryEvent } from '../calc/logView';
 import { Icon } from '../components/Icon';
+import { db } from '../db/db';
+import { startCycleEarly } from '../db/actions';
 import { BillList } from './bill/BillList';
 import { baht } from './goals/goalUi';
 import { thaiMonthLong } from './plan/planUi';
@@ -47,9 +49,11 @@ function LogCalendar() {
   const [open, setOpen] = useState<LogEntry | null>(null);
   const [tip, setTip] = useState(false);
   const [budOpen, setBudOpen] = useState(false);
+  const [startAsk, setStartAsk] = useState(false);
   if (!data?.settings) return null;
   const s = data.settings;
-  const cur = appCycle(today, s.pay, s.startCycle);
+  // รอบปัจจุบันของหน้าบันทึก: นับเงินเดือนที่เข้าก่อนกำหนด (กดยืนยันแล้ว) ด้วย
+  const cur = appCycle(today, s.pay, s.startCycle) > cycleForDate(today, s.pay, data.receipts) ? appCycle(today, s.pay, s.startCycle) : cycleForDate(today, s.pay, data.receipts);
   const cycle = cycleSel ?? cur;
   // เงินเดือนเข้าก่อนกำหนด (กดยืนยันแล้ว) → รอบเริ่มวันที่เงินเข้า
   const r = { ...cycleRange(cycle, s.pay), start: effectiveStart(cycle, s.pay, data.receipts) };
@@ -90,6 +94,15 @@ function LogCalendar() {
   const dayT = totals.get(sel);
   const salToday = sal && sal.date === sel ? sal : null;
   const canNext = !isCur;
+  // เงินเดือนเข้าก่อนกำหนด: ช่วง 7 วันก่อนรอบถัดไป กดเริ่มรอบใหม่ตั้งแต่วันนี้ได้
+  const nx = addMonths(cur, 1);
+  const nxIncome = planTotals(data.groups, data.items, nx, amountOf).income;
+  const canStart = isCur && !notStarted && today >= addDays(cycleRange(nx, s.pay).start, -7) && nxIncome > 0;
+  const startNow = async () => {
+    const rx = data.receipts.find((x) => x.id === nx && x.status === 'received' && x.amount !== null);
+    await startCycleEarly(db, { cycle: nx, date: today, amount: rx?.amount ?? nxIncome, pay: s.pay });
+    setStartAsk(false); setCycle(null); setDay(null);
+  };
   const fmtCell = formatWhole; // ช่องปฏิทินแคบ: บาทเต็ม
 
   return (
@@ -105,6 +118,14 @@ function LogCalendar() {
         <button className="lg-sq" aria-label="รอบก่อน" disabled={!!s.startCycle && cycle <= s.startCycle} onClick={() => { setCycle(addMonths(cycle, -1)); setDay(null); }}><Icon name="back" size={20} stroke={2} /></button>
         <button className="lg-sq" aria-label="รอบถัดไป" disabled={!canNext} onClick={() => { setCycle(addMonths(cycle, 1)); setDay(null); }}><Icon name="chevron" size={20} stroke={2} /></button>
       </div>
+      {canStart && (startAsk ? (
+        <div className="lg-start ask" role="group" aria-label="เริ่มรอบใหม่">
+          <span>เงินเดือนเข้าวันนี้ <span className="nw">เริ่มรอบ{thaiMonthLong(nx).split(' ')[0]}ตั้งแต่ {dm(today)}</span> <span className="nw">รายการวันนี้ไปนับในรอบใหม่</span></span>
+          <div className="b"><button className="btn btn-ghost" onClick={() => setStartAsk(false)}>ยกเลิก</button><button className="btn btn-pri" onClick={startNow}>เริ่มรอบใหม่</button></div>
+        </div>
+      ) : (
+        <button className="lg-start" onClick={() => setStartAsk(true)}><Icon name="calendar" size={16} stroke={2} />เงินเดือนเข้าแล้ว? <span className="nw">เริ่มรอบ{thaiMonthLong(nx).split(' ')[0]}ตั้งแต่วันนี้</span></button>
+      ))}
 
       <section className="lg-hero" aria-label="งบใช้จ่ายรายวันรอบนี้">
         <h2 className="ttl">งบใช้จ่ายรายวัน</h2>

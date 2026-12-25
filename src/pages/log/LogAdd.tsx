@@ -5,7 +5,7 @@ import { db } from '../../db/db';
 import type { LogType } from '../../db/types';
 import { addDays, addMonths, appCycle, cycleOf, cycleRange, localToday, thaiDate } from '../../calc/dates';
 import { planTotals } from '../../calc/plan';
-import { confirmPay } from '../../db/actions';
+import { startCycleEarly } from '../../db/actions';
 import { weekday } from '../../calc/payday';
 import { formatBaht } from '../../calc/money';
 import { expensesIn, categoryBudget } from '../../calc/log';
@@ -175,7 +175,7 @@ export default function LogAdd() {
         canStart={(d) => { const nx = addMonths(cycleFor(d), 1); return d > addDays(cycleRange(nx, s.pay).start, -28) && planTotals(data.groups, data.items, nx, amountOf).income > 0 ? nx : null; }}
         onStart={async (d, nx) => {
           const r = data.receipts.find((x) => x.id === nx && x.status === 'received' && x.amount !== null);
-          await confirmPay(db, { cycle: nx, date: d, amount: r?.amount ?? planTotals(data.groups, data.items, nx, amountOf).income });
+          await startCycleEarly(db, { cycle: nx, date: d, amount: r?.amount ?? planTotals(data.groups, data.items, nx, amountOf).income, pay: s.pay });
           setDate(d); setPick(false);
         }}
         onPick={(d) => { setDate(d); setPick(false); }} onClose={() => setPick(false)} />}
