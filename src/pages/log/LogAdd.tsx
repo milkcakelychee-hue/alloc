@@ -3,7 +3,9 @@ import { useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { db } from '../../db/db';
 import type { LogType } from '../../db/types';
-import { addDays, appCycle, cycleOf, cycleRange, localToday, thaiDate } from '../../calc/dates';
+import { addDays, addMonths, appCycle, cycleOf, cycleRange, localToday, thaiDate } from '../../calc/dates';
+import { planTotals } from '../../calc/plan';
+import { confirmPay } from '../../db/actions';
 import { weekday } from '../../calc/payday';
 import { formatBaht } from '../../calc/money';
 import { expensesIn, categoryBudget } from '../../calc/log';
@@ -169,14 +171,22 @@ export default function LogAdd() {
 
       {addCat && <CatForm data={data} type={type} cat={null} onClose={() => setAddCat(false)} onAdded={(c) => setCat({ ...cat, [type]: c.id })} />}
 
-      {pick && <DatePick date={date} today={today} minDate={minDate} cycleFor={cycleFor} kind={E ? 'exp' : 'inc'} pay={s.pay} days={new Set(data.entries.map((e) => e.date))} onPick={(d) => { setDate(d); setPick(false); }} onClose={() => setPick(false)} />}
+      {pick && <DatePick date={date} today={today} minDate={minDate} cycleFor={cycleFor} kind={E ? 'exp' : 'inc'} pay={s.pay} days={new Set(data.entries.map((e) => e.date))}
+        canStart={(d) => { const nx = addMonths(cycleFor(d), 1); return d > addDays(cycleRange(nx, s.pay).start, -28) && planTotals(data.groups, data.items, nx, amountOf).income > 0 ? nx : null; }}
+        onStart={async (d, nx) => {
+          const r = data.receipts.find((x) => x.id === nx && x.status === 'received' && x.amount !== null);
+          await confirmPay(db, { cycle: nx, date: d, amount: r?.amount ?? planTotals(data.groups, data.items, nx, amountOf).income });
+          setDate(d); setPick(false);
+        }}
+        onPick={(d) => { setDate(d); setPick(false); }} onClose={() => setPick(false)} />}
 
     </main>
   );
 }
 
-function DatePick({ date, today, minDate, cycleFor, kind, pay, days, onPick, onClose }: {
+function DatePick({ date, today, minDate, cycleFor, kind, pay, days, canStart, onStart, onPick, onClose }: {
   date: string; today: string; minDate: string; cycleFor: (d: string) => string; kind: 'exp' | 'inc'; pay: number | import('../../calc/dates').PayRule; days: Set<string>;
+  canStart: (d: string) => string | null; onStart: (d: string, cycle: string) => void;
   onPick: (d: string) => void; onClose: () => void;
 }) {
   const [sel, setSel] = useState(date);
@@ -185,6 +195,7 @@ function DatePick({ date, today, minDate, cycleFor, kind, pay, days, onPick, onC
   const n = { ...n0, cycle: cycleFor(sel), sameCycle: cycleFor(sel) === cycleFor(today) };
   const lab = `${n.ago === 0 ? 'วันนี้ · ' : n.ago === 1 ? 'เมื่อวาน · ' : ''}${dayFull(weekday(sel))} ${dm(sel)}`;
   const curName = thaiMonthLong(cycleFor(today)).split(' ')[0];
+  const nx = canStart(sel); // เงินเดือนเข้าก่อนกำหนด: เริ่มรอบถัดไปตั้งแต่วันที่เลือก
   return (
     <LgSheet label="เลือกวันที่" onClose={onClose}>
       <div className="lg-sh-h"><span className="t"><h2 style={{ fontSize: 17 }} className="num">{lab}</h2></span>
@@ -206,6 +217,7 @@ function DatePick({ date, today, minDate, cycleFor, kind, pay, days, onPick, onC
       <div className={`lg-dp-note${n.sameCycle ? '' : ' warn'}`}><Icon name="info" size={16} stroke={2} />
         <span>{n.sameCycle ? <>อยู่ในรอบนี้ · <span className="nw">นับเข้างบเดือน{curName}</span> · <span className="nw">จดย้อนหลังได้</span> <span className="nw">แต่เลือกวันในอนาคตไม่ได้</span></>
           : <>วันนี้อยู่ในรอบก่อน ({thaiMonthLong(n.cycle).split(' ')[0]}) · <span className="nw">รายการจะไปนับในงบรอบเดือน{thaiMonthLong(n.cycle).split(' ')[0]}</span></>}</span></div>
+      {nx && <button className="btn btn-ghost lg-dp-new" onClick={() => onStart(sel, nx)}>เงินเดือนเข้าวันที่ {Number(sel.slice(8))} · <span className="nw">เริ่มรอบ{thaiMonthLong(nx).split(' ')[0]}</span></button>}
       <button className={`lg-dp-ok lga-vars ${kind}`} onClick={() => onPick(sel)}>แก้เป็นวันที่นี้</button>
     </LgSheet>
   );
