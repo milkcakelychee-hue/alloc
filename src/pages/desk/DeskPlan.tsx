@@ -10,7 +10,7 @@ import { formatBaht } from '../../calc/money';
 import { goalAwareAmountOf } from '../../calc/goals';
 import { planTotals } from '../../calc/plan';
 import { clampYear, kindTone, planGrid, yearBounds, type GridCell } from '../../calc/planGrid';
-import { canTick, tickable as tickList, emptyHistory, extendToMonth, parseCell, push, redo, replaceLast, undo, type History, type Op } from '../../calc/planEdit';
+import { canTick, tickable as tickList, emptyHistory, extendToMonth, parseCell, cellHasOp, push, redo, replaceLast, undo, type History, type Op } from '../../calc/planEdit';
 import { amountOp, tickOp, writeOps } from '../../db/planOps';
 import { Icon } from '../../components/Icon';
 import { DeskBar, useDeskSlots } from '../../components/DeskShell';
@@ -443,7 +443,8 @@ function DeskTable({ data, cycle, planCur: planNow }: { data: PlanData; cycle: M
                                 <input className="dp-in num" autoFocus inputMode="decimal" aria-label={`ยอด ${r.item.name} ${MON[mi]}`} aria-invalid={edit!.bad}
                                   value={edit!.text} onChange={(ev) => setEdit({ ...edit!, text: ev.target.value, bad: false })} onKeyDown={onInputKey} onBlur={onInputBlur}
                                   onFocus={(ev) => { const el = ev.currentTarget; const n = el.value.length; el.setSelectionRange(edit!.all ? 0 : n, n); }} />
-                                {edit!.bad && <span className="dp-pop err" role="alert">ใส่ตัวเลขเท่านั้น</span>}
+                                {edit!.bad ? <span className="dp-pop err" role="alert">ใส่ตัวเลขเท่านั้น</span>
+                                  : cellHasOp(edit!.text) && parseCell(edit!.text) !== null && <span className="dp-pop calc" role="status">= <b className="num">{full(parseCell(edit!.text)!)}</b><span className="kbd">Enter</span></span>}
                               </>
                             ) : c.amount === null ? null : <>{canT && <span className={`dp-cb${paid ? ' on' : ''}`} aria-hidden="true">{paid && <Icon name="check" size={11} stroke={3} />}</span>}{tri(c)}{(canT && tier !== 'w') || (panelId && tier === 's') ? whole(c.amount) : fmtItem(tier, c.amount)}</>}
                             {isSel && !tickMode && !edit && c.amount === null && (

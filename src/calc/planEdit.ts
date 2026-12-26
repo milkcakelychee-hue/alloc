@@ -2,6 +2,7 @@
 import type { Month, PaidCheck, PlanGroup, PlanItem, Satang } from '../db/types';
 import { addMonths, monthDiff } from './dates';
 import { parseBaht } from './money';
+import { evalAmount } from './logView';
 import type { AmountOf } from './plan';
 
 /** การเปลี่ยนหนึ่งแถว: before = null คือแถวใหม่ · after = null คือลบ */
@@ -39,9 +40,18 @@ export function redo(h: History): { history: History; writes: Op[] } {
   return { history: { done: [...h.done, s], undone: h.undone.slice(0, -1) }, writes: s.ops };
 }
 
-/** ค่าที่พิมพ์ในช่อง: ตัวเลขไม่ติดลบ ทศนิยมไม่เกิน 2 ตำแหน่ง · ว่าง = 0 */
+/** มีเครื่องหมายคิดเลขหลังตัวเลข (เช่น 200+400) */
+export const cellHasOp = (text: string) => /[0-9.,]\s*[-+−*x×]/.test(text);
+
+/** ค่าที่พิมพ์ในช่อง: ตัวเลขไม่ติดลบ ทศนิยมไม่เกิน 2 ตำแหน่ง · คิดเลขได้ (+ − ×) · ว่าง = 0 */
 export function parseCell(text: string): Satang | null {
   if (text.trim() === '') return 0;
+  if (cellHasOp(text)) {
+    const t = text.replace(/,/g, '').replace(/\s/g, '');
+    if (!/^[0-9.]+([-+−*x×][0-9.]+)*[-+−*x×]?$/.test(t)) return null;
+    const v = evalAmount(t.replace(/-/g, '−').replace(/[*x]/g, '×'));
+    return v === null || v < 0 ? null : v;
+  }
   const v = parseBaht(text);
   return v === null || v < 0 ? null : v;
 }

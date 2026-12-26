@@ -116,6 +116,12 @@ describe('ค่าที่พิมพ์ในช่อง', () => {
     expect(parseCell('abc')).toBeNull();
     expect(parseCell('-5')).toBeNull();
     expect(parseCell('1.234')).toBeNull();
+    expect(parseCell('200+400')).toBe(B(600));
+    expect(parseCell('1,200 - 450.5')).toBe(B(749.5));
+    expect(parseCell('120*3')).toBe(B(360));
+    expect(parseCell('200+')).toBe(B(200));
+    expect(parseCell('100-300')).toBeNull();
+    expect(parseCell('2++3')).toBeNull();
   });
 });
 

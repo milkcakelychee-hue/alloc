@@ -237,6 +237,7 @@
   .dp-pop.up { bottom: calc(100% + 6px); min-width: 230px; }
   .dp-pop.down { top: calc(100% + 6px); min-width: 210px; }
   .dp-pop.err { top: calc(100% + 6px); padding: 6px 10px; color: var(--danger); font-weight: 600; }
+  .dp-pop.calc { top: calc(100% + 6px); padding: 6px 10px; flex-direction: row; align-items: center; gap: 6px; } .dp-pop.calc .kbd { margin-left: 6px; }
   .dp-pop .cap { padding: 2px 6px 4px; font-size: 12px; color: var(--ink3); }
   .dp-pop .cap b { color: var(--ink); }
   .dp-pop .tk { display: flex; align-items: center; gap: 8px; min-height: 36px; padding: 0 8px; border-radius: 10px; font-size: 14px; font-weight: 600; cursor: pointer; }

@@ -6,6 +6,12 @@ export const APP_VERSION = __APP_VERSION__.replace(/\.0$/, '');
 export interface ChangelogEntry { version: string; date: string; sections: { title: string; items: string[] }[] }
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.8.7', date: 'ธ.ค. 69',
+    sections: [{ title: 'ทำอะไรได้เพิ่ม', items: [
+      'บนคอม ช่องยอดในตารางแผนคิดเลขได้ เช่น พิมพ์ 200+400 แล้วขึ้นผลลัพธ์ให้กด Enter'
+    ] }]
+  },
+  {
     version: '1.8.6', date: 'ธ.ค. 69',
     sections: [{ title: 'ปรับแก้', items: [
       'หน้าบันทึก รายการของวันที่เลือกแสดงครบทุกรายการ แม้วันนั้นเป็นวันเริ่มรอบใหม่'
